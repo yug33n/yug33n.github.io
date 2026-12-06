@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#FEF5E1" />
+    <title>404 | yug33n.dev</title>
+    <style>
+      :root { color-scheme: light; --paper: #fef5e1; --ink: #17181d; --muted: #65656b; --red: #f0442d; --green: #94d6a5; }
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 20px; color: var(--ink); background: var(--paper); font-family: Inter, Arial, sans-serif; background-image: radial-gradient(#c9c5b9 1.2px, transparent 1.2px), linear-gradient(90deg, rgba(23,24,29,.06) 1px, transparent 1px), linear-gradient(rgba(23,24,29,.06) 1px, transparent 1px); background-size: 32px 32px, 128px 128px, 128px 128px; }
+      main { width: min(100%, 920px); padding: clamp(32px, 7vw, 78px); border: 2px solid var(--ink); border-radius: 18px; background: rgba(254,245,225,.94); box-shadow: 8px 8px 0 var(--ink); }
+      .code, .status { font: 800 .78rem/1.2 ui-monospace, SFMono-Regular, Consolas, monospace; letter-spacing: .08em; }
+      .code { color: var(--red); margin-bottom: 18px; }
+      .status { color: var(--muted); margin-bottom: 22px; }
+      .status::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--green); border: 1px solid var(--ink); }
+      h1 { max-width: 700px; margin: 0; font: 900 clamp(2.5rem, 7vw, 5.7rem)/.95 Arial Black, Arial, sans-serif; letter-spacing: -.06em; text-transform: uppercase; }
+      p { max-width: 520px; margin: 24px 0 32px; color: var(--muted); font-size: 1.05rem; line-height: 1.65; }
+      a { display: inline-flex; align-items: center; gap: 10px; padding: 13px 18px; color: var(--paper); background: var(--red); border: 2px solid var(--ink); border-radius: 9px; box-shadow: 3px 3px 0 var(--ink); font: 800 .78rem ui-monospace, SFMono-Regular, Consolas, monospace; letter-spacing: .05em; text-decoration: none; }
+      a:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--ink); }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="code">ERR / 404</div>
+      <div class="status">ROUTE NOT FOUND</div>
+      <h1>This page went off-grid.</h1>
+      <p>The address does not match any available section of yug33n.dev.</p>
+      <a href="/">BACK TO HOME <span aria-hidden="true">→</span></a>
+    </main>
+  </body>
+</html>

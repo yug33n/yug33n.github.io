@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import { flushSync } from 'react-dom';
 import './App.css';
 import { Navbar } from './components/Navbar';
 import { ProjectCard } from './components/ProjectCard';
@@ -16,31 +17,65 @@ import {
 } from './data/portfolioData';
 import type { Language } from './data/portfolioData';
 import {
-  Send,
+  Mail,
   Sparkles,
   ArrowRight,
+  ArrowUp,
   Code2,
   ExternalLink,
+  Copy,
+  Check,
 } from 'lucide-react';
+
+function NotFoundPage({ onCopyEmail, emailCopied }: { onCopyEmail: () => void; emailCopied: boolean }) {
+  return (
+    <div className="portfolio-app-root not-found-page">
+      <div className="site-fine-noise" />
+      <main className="not-found-shell" aria-labelledby="not-found-title">
+        <div className="not-found-card scroll-reveal is-visible">
+          <div className="not-found-code">ERR / 404</div>
+          <div className="not-found-status"><span className="live-status-dot" /> ROUTE NOT FOUND</div>
+          <h1 id="not-found-title">This page went off-grid.</h1>
+          <p>The address does not match any available section of yug33n.dev.</p>
+          <div className="not-found-actions">
+            <a className="hero-primary-btn" href="/">
+              <span>BACK TO HOME</span>
+              <ArrowRight size={15} />
+            </a>
+            <button type="button" className="hero-secondary-btn" onClick={onCopyEmail}>
+              {emailCopied ? <Check size={15} /> : <Copy size={15} />}
+              <span>{emailCopied ? 'EMAIL COPIED' : 'COPY EMAIL'}</span>
+            </button>
+          </div>
+        </div>
+      </main>
+      {emailCopied && (
+        <div className="email-copy-toast" role="status" aria-live="polite">
+          <Check size={15} />
+          <span>EMAIL COPIED</span>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function App() {
   const [currentTheme, setCurrentTheme] = useState<'light' | 'dark'>(() => {
     const saved = localStorage.getItem('yugeen-theme');
     return saved === 'dark' ? 'dark' : 'light';
   });
-  const [language, setLanguage] = useState<Language>(() => {
-    const saved = localStorage.getItem('yugeen-lang') as Language;
-    return saved === 'ru' ? 'ru' : 'en';
-  });
+  const isThemeChanging = useRef(false);
   const [activeProject, setActiveProject] = useState<ProjectItem | null>(null);
   const [activeFilter, setActiveFilter] = useState<'all' | 'web' | 'ai'>('all');
   const [timeStr, setTimeStr] = useState('');
+  const [emailCopied, setEmailCopied] = useState(false);
+  const [showBackToTop, setShowBackToTop] = useState(false);
 
   useEffect(() => {
     const updateTime = () => {
       const now = new Date();
       setTimeStr(
-        now.toLocaleTimeString('ru-RU', {
+        now.toLocaleTimeString('en-GB', {
           timeZone: 'Europe/Moscow',
           hour: '2-digit',
           minute: '2-digit',
@@ -54,14 +89,55 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    const handleScroll = () => setShowBackToTop(window.scrollY > 560);
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  useEffect(() => {
     document.documentElement.setAttribute('data-theme', currentTheme);
     localStorage.setItem('yugeen-theme', currentTheme);
   }, [currentTheme]);
 
+  const handleThemeToggle = ({ x, y }: { x: number; y: number }) => {
+    if (isThemeChanging.current) return;
+    const nextTheme = currentTheme === 'dark' ? 'light' : 'dark';
+    const applyTheme = () => {
+      document.documentElement.setAttribute('data-theme', nextTheme);
+      flushSync(() => setCurrentTheme(nextTheme));
+    };
+
+    if (!document.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      applyTheme();
+      return;
+    }
+
+    isThemeChanging.current = true;
+    const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    const transition = document.startViewTransition(applyTheme);
+    transition.ready.then(() => {
+      document.documentElement.animate(
+        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+        { duration: 650, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', pseudoElement: '::view-transition-new(root)' }
+      );
+    }).catch(() => {});
+    transition.finished.finally(() => { isThemeChanging.current = false; });
+  };
+
+  const copyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(socialLinks.email);
+      setEmailCopied(true);
+      window.setTimeout(() => setEmailCopied(false), 1800);
+    } catch {
+      setEmailCopied(false);
+    }
+  };
+
   useEffect(() => {
-    document.documentElement.lang = language;
-    localStorage.setItem('yugeen-lang', language);
-  }, [language]);
+    document.documentElement.lang = 'en';
+  }, []);
 
   // Cinematic Scroll Reveal Observer with instant mobile fallback
   useEffect(() => {
@@ -101,7 +177,7 @@ export default function App() {
       clearTimeout(timer);
       observer.disconnect();
     };
-  }, [language, activeFilter]);
+  }, [activeFilter]);
 
   const scrollToSection = (id: string) => {
     const el = document.getElementById(id);
@@ -112,8 +188,9 @@ export default function App() {
     }
   };
 
-  const t = uiText[language];
-  const allProjects = projectsContent[language];
+  const language = 'en' as Language;
+  const t = uiText.en;
+  const allProjects = projectsContent.en;
   const featuredProjects = allProjects.filter((p) => p.featured);
   const archiveProjects = allProjects.filter((p) => !p.featured);
 
@@ -122,11 +199,14 @@ export default function App() {
     return proj.category === activeFilter;
   });
 
+  const isKnownPath = ['/', '/index.html'].includes(window.location.pathname);
+  if (!isKnownPath) {
+    return <NotFoundPage onCopyEmail={copyEmail} emailCopied={emailCopied} />;
+  }
+
   return (
     <div className="portfolio-app-root">
       {/* Background Ambient Layers */}
-      <div className="ambient-radial-glow top-left" />
-      <div className="ambient-radial-glow center-right" />
       <div className="site-fine-noise" />
 
       {/* Vertical PCB Master Data Bus (Left Spine with Test Points TP-01..05) */}
@@ -135,11 +215,18 @@ export default function App() {
       {/* Floating Top Navbar */}
       <Navbar
         currentTheme={currentTheme}
-        setTheme={setCurrentTheme}
-        language={language}
-        setLanguage={setLanguage}
+        onThemeToggle={handleThemeToggle}
+        onCopyEmail={copyEmail}
+        emailCopied={emailCopied}
         onNavigate={scrollToSection}
       />
+
+      {emailCopied && (
+        <div className="email-copy-toast" role="status" aria-live="polite">
+          <Check size={15} />
+          <span>EMAIL COPIED TO CLIPBOARD</span>
+        </div>
+      )}
 
       <main className="content-container">
         {/* HERO SECTION */}
@@ -147,13 +234,19 @@ export default function App() {
           <div className="hero-status-row">
             <div className="hero-status-pill">
               <span className="live-status-dot" />
-              <span className="status-label">{t.status}</span>
+              <span className="status-label">STATUS / AVAILABLE</span>
             </div>
             <div className="hero-schematik-badge">
               <span>PCB SPEC: FR-4 REV 3.1</span>
               <span>•</span>
               <span className="hero-live-clock">{timeStr || '00:00:00'} GMT+3</span>
             </div>
+          </div>
+
+          <div className="hero-system-readout" aria-label="Portfolio status">
+            <span>PROJECTS / 04 FEATURED</span>
+            <span>STACK / 12 CORE TOOLS</span>
+            <span className="hero-live-clock">LOCAL TIME / {timeStr || '00:00:00'} GMT+3</span>
           </div>
 
           <h1 className="hero-main-heading">
@@ -308,17 +401,16 @@ export default function App() {
             <p className="contact-description">{t.contactSubtitle}</p>
 
             <div className="contact-channels-grid uniform-channels">
-              {/* Telegram Card */}
-              <a
-                href={socialLinks.telegram}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="channel-link-btn primary-tg uniform-item"
+              {/* Email Card */}
+              <button
+                type="button"
+                onClick={copyEmail}
+                className="channel-link-btn primary-email uniform-item"
               >
-                <Send size={18} />
-                <span>{t.telegramBtn}</span>
-                <ExternalLink size={13} className="ext-icon" />
-              </a>
+                <Mail size={18} />
+                <span>{emailCopied ? 'EMAIL COPIED' : 'COPY EMAIL'}</span>
+                {emailCopied ? <Check size={13} /> : <Copy size={13} />}
+              </button>
 
               {/* GitHub Card */}
               <a
@@ -332,6 +424,11 @@ export default function App() {
                 <ExternalLink size={13} className="ext-icon" />
               </a>
             </div>
+
+            <button type="button" className={`copy-email-btn ${emailCopied ? 'is-copied' : ''}`} onClick={copyEmail}>
+              {emailCopied ? <Check size={15} /> : <Copy size={15} />}
+              <span>{emailCopied ? 'EMAIL COPIED' : 'COPY EMAIL'}</span>
+            </button>
           </div>
         </section>
       </main>
@@ -340,6 +437,15 @@ export default function App() {
       <footer className="studio-footer">
         <p className="footer-copy-text">{t.rightsText}</p>
       </footer>
+
+      <button
+        type="button"
+        className={`back-to-top-btn ${showBackToTop ? 'is-visible' : ''}`}
+        onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+        aria-label="Back to top"
+      >
+        <ArrowUp size={17} />
+      </button>
 
       {/* Project Details Modal (Only for 4 Featured Projects) */}
       <ProjectModal

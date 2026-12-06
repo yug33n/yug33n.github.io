@@ -1,20 +1,49 @@
-import { socialLinks } from '../data/portfolioData';
-import type { Language } from '../data/portfolioData';
-import { Send, Globe, Sun, Moon } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Check, Mail, Sun, Moon } from 'lucide-react';
 
 interface NavbarProps {
   currentTheme: 'light' | 'dark';
-  setTheme: (theme: 'light' | 'dark') => void;
-  language: Language;
-  setLanguage: (lang: Language) => void;
+  onThemeToggle: (origin: { x: number; y: number }) => void;
+  onCopyEmail: () => void;
+  emailCopied: boolean;
   onNavigate: (sectionId: string) => void;
 }
 
-export const Navbar = ({ currentTheme, setTheme, language, setLanguage, onNavigate }: NavbarProps) => {
+export const Navbar = ({ currentTheme, onThemeToggle, onCopyEmail, emailCopied, onNavigate }: NavbarProps) => {
   const isDark = currentTheme === 'dark';
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [activeSection, setActiveSection] = useState('featured-deck');
+
+  useEffect(() => {
+    const handleScroll = () => setIsScrolled(window.scrollY > 24);
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  useEffect(() => {
+    const sections = ['featured-deck', 'keypad-deck', 'archive-deck', 'contact-deck']
+      .map((id) => document.getElementById(id))
+      .filter((section): section is HTMLElement => section !== null);
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+        if (visible) setActiveSection(visible.target.id);
+      },
+      { rootMargin: '-28% 0px -58% 0px', threshold: [0, 0.25, 0.6] }
+    );
+
+    sections.forEach((section) => observer.observe(section));
+    return () => observer.disconnect();
+  }, []);
+
+  const navClass = (sectionId: string) => `nav-link-btn ${activeSection === sectionId ? 'active' : ''}`;
 
   return (
-    <header className="modern-glass-navbar">
+    <header className={`modern-glass-navbar ${isScrolled ? 'is-scrolled' : ''}`}>
       <div className="nav-brand-container" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
         <span className="brand-avatar">Y</span>
         <div className="brand-info">
@@ -23,56 +52,32 @@ export const Navbar = ({ currentTheme, setTheme, language, setLanguage, onNaviga
         </div>
       </div>
 
-      {/* Navigation Links */}
-      <nav className="nav-links-menu">
-        <button onClick={() => onNavigate('featured-deck')} className="nav-link-btn">
-          {language === 'ru' ? 'Проекты' : 'Projects'}
-        </button>
-        <button onClick={() => onNavigate('keypad-deck')} className="nav-link-btn">
-          {language === 'ru' ? 'Стек' : 'Stack'}
-        </button>
-        <button onClick={() => onNavigate('archive-deck')} className="nav-link-btn">
-          {language === 'ru' ? 'Архив' : 'Archive'}
-        </button>
-        <button onClick={() => onNavigate('contact-deck')} className="nav-link-btn">
-          {language === 'ru' ? 'Контакты' : 'Contact'}
-        </button>
+      <nav className="nav-links-menu" aria-label="Primary navigation">
+        <button onClick={() => onNavigate('featured-deck')} className={navClass('featured-deck')}>Projects</button>
+        <button onClick={() => onNavigate('keypad-deck')} className={navClass('keypad-deck')}>Stack</button>
+        <button onClick={() => onNavigate('archive-deck')} className={navClass('archive-deck')}>Archive</button>
+        <button onClick={() => onNavigate('contact-deck')} className={navClass('contact-deck')}>Contact</button>
       </nav>
 
-      {/* Action Controls */}
       <div className="nav-right-controls">
-        {/* Dark / Light Theme Toggle Button */}
         <button
-          onClick={() => setTheme(isDark ? 'light' : 'dark')}
+          onClick={(event) => {
+            const rect = event.currentTarget.getBoundingClientRect();
+            onThemeToggle({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
+          }}
           className="theme-mode-btn"
           aria-label="Toggle theme"
-          title={language === 'ru' ? (isDark ? 'Включить светлую тему' : 'Включить тёмную тему') : (isDark ? 'Switch to Light Theme' : 'Switch to Dark Theme')}
+          title={isDark ? 'Switch to Light Theme' : 'Switch to Dark Theme'}
         >
           {isDark ? <Sun size={14} /> : <Moon size={14} />}
-          <span>{isDark ? (language === 'ru' ? 'СВЕТЛАЯ' : 'LIGHT') : (language === 'ru' ? 'ТЁМНАЯ' : 'DARK')}</span>
+          <span>{isDark ? 'LIGHT' : 'DARK'}</span>
         </button>
 
-        {/* Language Pill */}
-        <button
-          onClick={() => setLanguage(language === 'ru' ? 'en' : 'ru')}
-          className="lang-pill-btn"
-          aria-label="Toggle language"
-        >
-          <Globe size={13} />
-          <span>{language.toUpperCase()}</span>
+        <button type="button" onClick={onCopyEmail} className="nav-contact-cta">
+          {emailCopied ? <Check size={13} /> : <Mail size={13} />}
+          <span className="contact-cta-label-full">{emailCopied ? 'Copied' : 'Email'}</span>
+          <span className="contact-cta-label-short">{emailCopied ? 'Copied' : 'Email'}</span>
         </button>
-
-        {/* Quick Contact Primary Button */}
-        <a
-          href={socialLinks.telegram}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="nav-contact-cta"
-        >
-          <Send size={13} />
-          <span className="contact-cta-label-full">{language === 'ru' ? 'Связаться' : 'Get in touch'}</span>
-          <span className="contact-cta-label-short">{language === 'ru' ? 'Связь' : 'Contact'}</span>
-        </a>
       </div>
     </header>
   );
