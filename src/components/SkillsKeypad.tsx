@@ -461,7 +461,7 @@ export const SkillsKeypad = ({ language }: SkillsKeypadProps) => {
                 </div>
 
                 {/* Active Skill Banner with Colored Icon */}
-                <div className="crt-skill-header-row">
+                <div key={selectedSkill.id} className="crt-skill-header-row">
                   <div className="crt-skill-title-group">
                     <span
                       className="crt-skill-icon-badge"

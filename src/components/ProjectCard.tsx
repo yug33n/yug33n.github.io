@@ -12,7 +12,7 @@ interface ProjectCardProps {
 
 export const ProjectCard = ({ project, language, onOpenDetails }: ProjectCardProps) => {
   const cardRef = useRef<HTMLDivElement>(null);
-  const [tilt, setTilt] = useState({ rx: 0, ry: 0, glareX: 50, glareY: 50, opacity: 0 });
+  const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!cardRef.current) return;
@@ -29,14 +29,11 @@ export const ProjectCard = ({ project, language, onOpenDetails }: ProjectCardPro
     setTilt({
       rx,
       ry,
-      glareX: (x / rect.width) * 100,
-      glareY: (y / rect.height) * 100,
-      opacity: 0.15,
     });
   };
 
   const handleMouseLeave = () => {
-    setTilt({ rx: 0, ry: 0, glareX: 50, glareY: 50, opacity: 0 });
+    setTilt({ rx: 0, ry: 0 });
   };
 
   const isWidget = project.id === 'lucidtune';
@@ -50,17 +47,11 @@ export const ProjectCard = ({ project, language, onOpenDetails }: ProjectCardPro
       onClick={() => onOpenDetails(project)}
       style={{
         transform: `perspective(1000px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
-        transition: tilt.opacity === 0 ? 'transform 0.5s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease' : 'none',
+        transition: tilt.rx === 0 && tilt.ry === 0
+          ? 'transform 0.5s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease'
+          : 'none',
       }}
     >
-      {/* 3D Specular Glare Layer */}
-      <div
-        className="card-specular-glare"
-        style={{
-          background: `radial-gradient(circle at ${tilt.glareX}% ${tilt.glareY}%, rgba(255,255,255,${tilt.opacity}), transparent 60%)`,
-        }}
-      />
-
       {/* Top Media / Mockup Preview Stage */}
       <div className={`card-mockup-wrapper ${isWidget ? 'widget-mockup-wrapper' : ''}`}>
         <div className="mockup-window-header">

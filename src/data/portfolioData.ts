@@ -3,7 +3,7 @@ import type { ProjectItem } from '../types';
 export type Language = 'ru' | 'en';
 
 export const socialLinks = {
-  telegram: "https://t.me/dim0kkk",
+  email: "yug33n.dev@gmail.com",
   instagram: "https://instagram.com/yug3en",
   github: "https://github.com/yug33n",
 };
@@ -13,7 +13,7 @@ export const personalInfo = {
   role: "Software Developer",
   tagline: "Engineering desktop software, mobile services, games & modern web.",
   status: "Available for contracts & projects",
-  telegram: socialLinks.telegram,
+  email: socialLinks.email,
   instagram: socialLinks.instagram,
   github: socialLinks.github,
 };
@@ -555,7 +555,7 @@ export const uiText: Record<Language, {
     keypadHint: "Click keys on the macropad or press matching keys on your keyboard",
     contactHeader: "Get In Touch",
     contactSubtitle: "Open for interesting opportunities, software contracts, and collaborative builds. Reach out directly:",
-    telegramBtn: "Message on Telegram",
+    telegramBtn: "Send an Email",
     instagramBtn: "Instagram",
     githubBtn: "GitHub",
     privateBadge: "Private",
